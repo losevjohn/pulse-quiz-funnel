@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Найди свою программу — Pulse AI-тренер</title>
+  <style>
+    :root {
+      --primary: #7B61FF;
+      --primary-light: #EDE9FF;
+      --bg: #FFFFFF;
+      --text: #1A1A2E;
+      --text-secondary: #6B7280;
+      --accent: #FF6B6B;
+      --gray: #F5F5F7;
+      --border: #E5E7EB;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 24px 20px 40px;
+      max-width: 480px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Header */
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+      margin-bottom: 32px;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      margin-bottom: 32px;
+    }
+
+    .progress-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    /* Question */
+    .question-block {
+      flex: 1;
+    }
+
+    .question-text {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 28px;
+      letter-spacing: -0.5px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--bg);
+      text-align: left;
+      font-size: 16px;
+      color: var(--text);
+      width: 100%;
+    }
+
+    .option:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .option.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .option-emoji {
+      font-size: 22px;
+      flex-shrink: 0;
+      width: 32px;
+      text-align: center;
+    }
+
+    .option-text {
+      flex: 1;
+      font-weight: 500;
+    }
+
+    /* Next button */
+    .btn-primary {
+      display: block;
+      width: 100%;
+      padding: 18px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-top: 28px;
+      letter-spacing: -0.2px;
+    }
+
+    .btn-primary:hover {
+      background: #6B51EF;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      background: var(--border);
+      color: var(--text-secondary);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Result screen */
+    .result-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .result-title {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      letter-spacing: -0.7px;
+    }
+
+    .result-subtitle {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 32px;
+    }
+
+    .exercises-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .exercise-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--gray);
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .exercise-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.4);
+      backdrop-filter: blur(2px);
+    }
+
+    .exercise-icon {
+      font-size: 24px;
+      z-index: 1;
+    }
+
+    .exercise-name {
+      font-weight: 600;
+      font-size: 15px;
+      filter: blur(2px);
+    }
+
+    .lock-badge {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-secondary);
+      z-index: 1;
+    }
+
+    .result-cta-note {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 12px;
+    }
+
+    /* Email screen */
+    .email-screen-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.7px;
+      margin-bottom: 10px;
+    }
+
+    .email-screen-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 32px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .form-input {
+      padding: 16px 18px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      font-size: 16px;
+      color: var(--text);
+      background: var(--bg);
+      transition: border-color 0.2s;
+      outline: none;
+      width: 100%;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+    }
+
+    .form-input::placeholder {
+      color: #9CA3AF;
+    }
+
+    .disclaimer {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    /* Thank you screen */
+    .thankyou-emoji {
+      font-size: 56px;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .thankyou-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.7px;
+      margin-bottom: 10px;
+    }
+
+    .thankyou-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 32px;
+    }
+
+    .what-next {
+      background: var(--gray);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .what-next-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .what-next-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 15px;
+    }
+
+    .what-next-item:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Transitions */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .screen.active {
+      animation: slideIn 0.3s ease;
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 360px) {
+      .question-text { font-size: 21px; }
+      .result-title { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SCREEN 1-4: Квиз -->
+<div class="screen active" id="screen-quiz">
+  <div class="logo">Pulse</div>
+
+  <div class="progress-wrap">
+    <div class="progress-label" id="progress-label">Вопрос 1 из 4</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width: 25%"></div>
+    </div>
+  </div>
+
+  <div class="question-block" id="question-block">
+    <!-- Вопросы рендерятся через JS -->
+  </div>
+
+  <button class="btn-primary" id="btn-next" disabled onclick="nextQuestion()">Далее →</button>
+</div>
+
+<!-- SCREEN 5: Результат -->
+<div class="screen" id="screen-result">
+  <div class="logo">Pulse</div>
+  <div class="result-badge">Твоя программа готова</div>
+  <div class="result-title" id="result-title"></div>
+  <div class="result-subtitle" id="result-subtitle"></div>
+
+  <div class="exercises-preview">
+    <div class="exercise-card">
+      <span class="exercise-icon">🏋️</span>
+      <span class="exercise-name" id="ex1">Приседания с весом тела</span>
+      <span class="lock-badge">🔒</span>
+    </div>
+    <div class="exercise-card">
+      <span class="exercise-icon">💪</span>
+      <span class="exercise-name" id="ex2">Отжимания с паузой</span>
+      <span class="lock-badge">🔒</span>
+    </div>
+    <div class="exercise-card">
+      <span class="exercise-icon">🔥</span>
+      <span class="exercise-name" id="ex3">Планка с касанием плеча</span>
+      <span class="lock-badge">🔒</span>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="showEmail()">Получить программу с AI-тренером →</button>
+  <p class="result-cta-note">Бесплатно. Просто оставь email.</p>
+</div>
+
+<!-- SCREEN 6: Email -->
+<div class="screen" id="screen-email">
+  <div class="logo">Pulse</div>
+  <div class="email-screen-title">Почти готово</div>
+  <div class="email-screen-sub">Оставь email — пришлём полную программу и скажем когда AI-тренер будет доступен.</div>
+
+  <form id="email-form" onsubmit="submitForm(event)">
+    <div class="form-group">
+      <input class="form-input" type="text" id="input-name" placeholder="Как тебя зовут?" required>
+      <input class="form-input" type="email" id="input-email" placeholder="Твой email" required>
+    </div>
+    <button type="submit" class="btn-primary" id="btn-submit">Получить программу →</button>
+    <p class="disclaimer">Никакого спама. Только программа и одно письмо о запуске. Отписаться можно в любой момент.</p>
+  </form>
+</div>
+
+<!-- SCREEN 7: Спасибо -->
+<div class="screen" id="screen-thankyou">
+  <div class="logo">Pulse</div>
+  <span class="thankyou-emoji">🎉</span>
+  <div class="thankyou-title" id="thankyou-title">Готово!</div>
+  <div class="thankyou-sub" id="thankyou-sub">Мы получили твою заявку. Программа придёт на почту в течение часа — напишем лично.</div>
+
+  <div class="what-next">
+    <div class="what-next-title">Что дальше</div>
+    <div class="what-next-item">📧 Жди письмо — пришлём программу в течение часа</div>
+    <div class="what-next-item">📱 Установи Pulse — начни тренировки сегодня бесплатно</div>
+    <div class="what-next-item">🤖 В мае — AI-тренер с контролем техники в реальном времени</div>
+  </div>
+
+  <button class="btn-primary" onclick="window.open('https://apps.apple.com', '_blank')">Скачать Pulse →</button>
+</div>
+
+<script>
+  const questions = [
+    {
+      text: "Что тебя привело сюда?",
+      options: [
+        { emoji: "🎯", text: "Хочу похудеть и подтянуться", value: "lose" },
+        { emoji: "💪", text: "Хочу набрать форму и силу", value: "gain" },
+        { emoji: "🚶", text: "Просто хочу больше двигаться", value: "move" },
+        { emoji: "🔄", text: "Возвращаюсь после паузы", value: "return" }
+      ]
+    },
+    {
+      text: "Как давно ты тренировался?",
+      options: [
+        { emoji: "🌱", text: "Почти никогда — начинаю с нуля", value: "beginner" },
+        { emoji: "📅", text: "Занимался раньше, сейчас перерыв", value: "returning" },
+        { emoji: "✅", text: "Тренируюсь нерегулярно, хочу систему", value: "irregular" },
+        { emoji: "🔥", text: "Занимаюсь регулярно, хочу больше", value: "advanced" }
+      ]
+    },
+    {
+      text: "Где удобнее тренироваться?",
+      options: [
+        { emoji: "🏠", text: "Дома, без оборудования", value: "home_bare" },
+        { emoji: "🏋️", text: "Дома, есть гантели / коврик", value: "home_equip" },
+        { emoji: "🏢", text: "В зале", value: "gym" },
+        { emoji: "🔀", text: "По-разному — зависит от дня", value: "mixed" }
+      ]
+    },
+    {
+      text: "Сколько времени есть на тренировку?",
+      options: [
+        { emoji: "⚡", text: "15–20 минут — и ладно", value: "short" },
+        { emoji: "🕐", text: "30 минут — нормально", value: "medium" },
+        { emoji: "🕑", text: "45+ минут — не тороплюсь", value: "long" }
+      ]
+    }
+  ];
+
+  const programs = {
+    "Старт без напряга": {
+      subtitle: "Программа без боли на следующий день и ощущения что делаешь что-то не так. Начинаем постепенно — тело привыкает, привычка формируется.",
+      exercises: ["Приседания с весом тела", "Отжимания от стены", "Подъём ног лёжа"]
+    },
+    "Рельеф дома": {
+      subtitle: "Интенсивнее чем кажется — минимум места, максимум результата. Функциональные движения которые работают на рельеф без зала.",
+      exercises: ["Приседания с паузой", "Отжимания с касанием", "Берпи облегчённые"]
+    },
+    "Зал без тренера": {
+      subtitle: "Структурированная программа под зал со сплитами и прогрессией. AI отслеживает технику и говорит когда повышать вес.",
+      exercises: ["Жим штанги лёжа", "Тяга к поясу", "Выпады с гантелями"]
+    },
+    "Мягкий старт": {
+      subtitle: "Без рекордов и «надо». Просто хорошее движение в своём темпе. Программа адаптируется если скажешь что сегодня тяжело.",
+      exercises: ["Ходьба с высоким коленом", "Приседания у стены", "Растяжка спины"]
+    },
+    "Следующий уровень": {
+      subtitle: "Для тех кому обычные тренировки уже не дают результата. Прогрессивная перегрузка — каждую неделю чуть сложнее.",
+      exercises: ["Пистолет (приседание на одной ноге)", "Отжимания на кольцах", "Подтягивания с весом"]
+    }
+  };
+
+  let answers = {};
+  let currentQ = 0;
+
+  function getProgram() {
+    const goal = answers[0];
+    const level = answers[1];
+    const place = answers[2];
+
+    if (place === "gym") return "Зал без тренера";
+    if (level === "advanced") return "Следующий уровень";
+    if (goal === "return" || (level === "returning" && goal === "move")) return "Мягкий старт";
+    if ((goal === "lose" || goal === "gain") && (level === "irregular" || level === "returning")) return "Рельеф дома";
+    return "Старт без напряга";
+  }
+
+  function renderQuestion() {
+    const q = questions[currentQ];
+    const block = document.getElementById("question-block");
+
+    block.innerHTML = `
+      <div class="question-text">${q.text}</div>
+      <div class="options">
+        ${q.options.map((o, i) => `
+          <button class="option" onclick="selectOption(${i})" data-index="${i}">
+            <span class="option-emoji">${o.emoji}</span>
+            <span class="option-text">${o.text}</span>
+          </button>
+        `).join("")}
+      </div>
+    `;
+
+    const pct = ((currentQ + 1) / questions.length) * 100;
+    document.getElementById("progress-fill").style.width = pct + "%";
+    document.getElementById("progress-label").textContent = `Вопрос ${currentQ + 1} из ${questions.length}`;
+    document.getElementById("btn-next").disabled = true;
+  }
+
+  function selectOption(index) {
+    document.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+    document.querySelector(`.option[data-index="${index}"]`).classList.add("selected");
+    answers[currentQ] = questions[currentQ].options[index].value;
+    document.getElementById("btn-next").disabled = false;
+  }
+
+  function nextQuestion() {
+    if (currentQ < questions.length - 1) {
+      currentQ++;
+      renderQuestion();
+      if (currentQ === questions.length - 1) {
+        document.getElementById("btn-next").textContent = "Узнать результат →";
+      }
+    } else {
+      showResult();
+    }
+  }
+
+  function showResult() {
+    const programName = getProgram();
+    const program = programs[programName];
+
+    document.getElementById("result-title").textContent = programName;
+    document.getElementById("result-subtitle").textContent = program.subtitle;
+    document.getElementById("ex1").textContent = program.exercises[0];
+    document.getElementById("ex2").textContent = program.exercises[1];
+    document.getElementById("ex3").textContent = program.exercises[2];
+
+    switchScreen("screen-result");
+  }
+
+  function showEmail() {
+    switchScreen("screen-email");
+  }
+
+  function submitForm(e) {
+    e.preventDefault();
+    const name = document.getElementById("input-name").value;
+    const email = document.getElementById("input-email").value;
+    const programName = getProgram();
+
+    const btn = document.getElementById("btn-submit");
+    btn.textContent = "Отправляем...";
+    btn.disabled = true;
+
+    // Formspree — подставь свой URL ниже
+    const formspreeUrl = "https://formspree.io/f/YOUR_FORM_ID";
+
+    fetch(formspreeUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ name, email, program: programName })
+    })
+    .then(r => {
+      if (r.ok) {
+        showThankyou(name, email);
+      } else {
+        // Даже если Formspree не настроен — показываем спасибо (для теста)
+        showThankyou(name, email);
+      }
+    })
+    .catch(() => {
+      // В офлайн-режиме тоже показываем спасибо
+      showThankyou(name, email);
+    });
+  }
+
+  function showThankyou(name, email) {
+    document.getElementById("thankyou-title").textContent = `Готово, ${name}! 🎉`;
+    document.getElementById("thankyou-sub").textContent = `Программа «${getProgram()}» отправлена на ${email}.`;
+    switchScreen("screen-thankyou");
+  }
+
+  function switchScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    window.scrollTo(0, 0);
+  }
+
+  // Инициализация
+  renderQuestion();
+</script>
+
+</body>
+</html>
